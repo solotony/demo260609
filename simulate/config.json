@@ -1,0 +1,110 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "metrics": ["latency_ms", "error_rate", "rps"],
+  "sources": [
+    {
+      "name": "fraud-model",
+      "preload_csv": "data/preload_fraud-model.csv",
+      "live_csv": "data/live_fraud-model.csv",
+      "preload_interval_minutes": 5,
+      "preload_start_offset_hours": 5,
+      "live_interval_seconds": 30,
+      "rules": [
+        {
+          "metric": "latency_ms",
+          "type": "threshold",
+          "params": {"operator": "gt", "value": 500},
+          "description": "latency > 500ms"
+        },
+        {
+          "metric": "error_rate",
+          "type": "threshold",
+          "params": {"operator": "lt", "value": 0.005},
+          "description": "error_rate < 0.5%"
+        },
+        {
+          "metric": "rps",
+          "type": "rate_of_change",
+          "params": {"max_change_percent": 50},
+          "description": "rps change > 50%"
+        },
+        {
+          "metric": "latency_ms",
+          "type": "z-score",
+          "params": {"window": 20, "threshold": 3.0},
+          "description": "latency z-score > 3.0 (window=20)"
+        }
+      ]
+    },
+    {
+      "name": "threshold-demo",
+      "preload_csv": "data/preload_threshold-demo.csv",
+      "live_csv": "data/live_threshold-demo.csv",
+      "preload_interval_minutes": 5,
+      "preload_start_offset_hours": 3,
+      "live_interval_seconds": 30,
+      "live_labels": [
+        "good #1", "good #1", "good #1",
+        "BAD #1 → threshold", "BAD #1 → threshold", "BAD #1 → threshold",
+        "good #1",
+        "good #2", "good #2",
+        "BAD #2 → threshold", "BAD #2 → threshold", "BAD #2 → threshold",
+        "good #2", "good #2", "good #2",
+        "BAD #3 → threshold", "BAD #3 → threshold",
+        "good #3", "good #3", "good #3",
+        "BAD #4 → threshold", "BAD #4 → threshold"
+      ],
+      "rules": [
+        {
+          "metric": "latency_ms",
+          "type": "threshold",
+          "params": {"operator": "gt", "value": 500},
+          "description": "latency > 500ms (3 цикла good→bad)"
+        }
+      ]
+    },
+    {
+      "name": "recommender",
+      "preload_csv": "data/preload_recommender.csv",
+      "live_csv": "data/live_recommender.csv",
+      "preload_interval_minutes": 5,
+      "preload_start_offset_hours": 5,
+      "live_interval_seconds": 30,
+      "rules": []
+    },
+    {
+      "name": "correlation-demo",
+      "preload_csv": "data/preload_correlation-demo.csv",
+      "live_csv": "data/live_correlation-demo.csv",
+      "preload_interval_minutes": 5,
+      "preload_start_offset_hours": 9,
+      "live_interval_seconds": 60,
+      "rules": []
+    }
+  ],
+  "analytics": {
+    "summary": [
+      {"source": "fraud-model", "metric": "latency_ms", "bucket": "1h"},
+      {"source": "fraud-model", "metric": "error_rate", "bucket": "1h"},
+      {"source": "recommender", "metric": "latency_ms", "bucket": "1h"},
+      {"source": "correlation-demo", "metric": "latency_ms", "bucket": "1h"}
+    ],
+    "correlations": [
+      {
+        "source": "fraud-model",
+        "metrics": ["latency_ms", "error_rate"],
+        "alignments": ["exact"]
+      },
+      {
+        "source": "recommender",
+        "metrics": ["latency_ms", "error_rate"],
+        "alignments": ["exact"]
+      },
+      {
+        "source": "correlation-demo",
+        "metrics": ["latency_ms", "error_rate"],
+        "alignments": ["exact", "bucket"]
+      }
+    ]
+  }
+}
